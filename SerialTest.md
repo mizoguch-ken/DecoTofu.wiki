@@ -10,7 +10,7 @@
 
 *プラグイン(jarファイル)は[web]フォルダ内の[plugins]フォルダへ入れてください
 
-- Serial
+- [Serial](https://github.com/mizoguch-ken/WebPlugins/tree/main/Serial)
 
 ### <u>HTML</u>
 
