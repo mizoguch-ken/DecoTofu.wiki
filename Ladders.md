@@ -2,6 +2,8 @@
 
 ## <u>ラダー</u>
 
+![sample](https://github.com/mizoguch-ken/DecoTofu/wiki/images/Ladders/sample.png)
+
 It is input from the left side of the block and is output from the right side.
 
 ブロックの左側から入力され、右側から出力されます。  
