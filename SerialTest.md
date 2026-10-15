@@ -1,4 +1,6 @@
-# Serial Test
+## <u>Serial Test</u>
+
+## <u>シリアル試験</u>
 
 ![index](https://github.com/mizoguch-ken/DecoTofu/wiki/images/SerialTest/index.png)
 
@@ -6,17 +8,17 @@
 
 ### <u>使用するプラグイン</u>
 
-*Put the plugin (jar file) in the [plugins] folder inside the [web] folder
+- Put the plugin jar file, which keeps its module name without a version (Serial.jar), in the [plugins] folder inside the [web] folder
 
-*プラグイン(jarファイル)は[web]フォルダ内の[plugins]フォルダへ入れてください
+- プラグインの jar ファイル (バージョンを含まないモジュール名。Serial.jar) を [web] フォルダ内の [plugins] フォルダへ入れてください
 
 - [Serial](https://github.com/mizoguch-ken/WebPlugins/tree/main/Serial)
 
 ### <u>HTML</u>
 
-*Edit index.html in [web] folder
+- Edit index.html in the [web] folder : this file is created from a template only when it does not exist, so an edited page is never replaced
 
-*[web]フォルダ内のindex.htmlを編集
+- [web]フォルダ内のindex.htmlを編集してください。 このファイルは存在しない時にだけテンプレートから作成されるため、編集したページが置き換えられることはありません
 
 - index.html
 
@@ -31,10 +33,6 @@
 	<meta name="author" content="">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="stylesheet" href="">
-	<!--[if lt IE 9]>
-		<script src="//cdn.jsdelivr.net/html5shiv/3.7.2/html5shiv.min.js"></script>
-		<script src="//cdnjs.cloudflare.com/ajax/libs/respond.js/1.4.2/respond.min.js"></script>
-	<![endif]-->
 	<link rel="shortcut icon" href="">
 </head>
 <body>
@@ -104,7 +102,7 @@
 
 <script type="text/javascript">
   var asciiCode = [
-      '[NULL(00)]', '[SOH(01)]', '[STX(02)]', '[ETX(03)]', '[EOT(04)]', '[ENG(05)]', '[ACK(06)]', '[BEL(07)]'
+      '[NULL(00)]', '[SOH(01)]', '[STX(02)]', '[ETX(03)]', '[EOT(04)]', '[ENQ(05)]', '[ACK(06)]', '[BEL(07)]'
     , '[BS(08)]',   '[HT(09)]',  '[LF(0A)]',  '[VT(0B)]',  '[FF(0C)]',  '[CR(0D)]',  '[SO(0E)]',  '[SI(0F)]'
     , '[DLE(10)]',  '[DC1(11)]', '[DC2(12)]', '[DC3(13)]', '[DC4(14)]', '[NAK(15)]', '[SYN(16)]', '[ETB(17)]'
     , '[CAN(18)]',  '[EM(19)]',  '[SUB(1A)]', '[ESC(1B)]', '[FS(1C)]',  '[GS(1D)]',  '[RS(1E)]',  '[US(1F)]'
@@ -119,14 +117,18 @@
     , '`',          'a',         'b',         'c',         'd',         'e',         'f',         'g'
     , 'h',          'i',         'j',         'k',         'l',         'm',         'n',         'o'
     , 'p',          'q',         'r',         's',         't',         'u',         'v',         'w'
-    , 'x',          'y',         'z',         '{',         '|',         '}',         '~',         '[DEL(FF)]'
+    , 'x',          'y',         'z',         '{',         '|',         '}',         '~',         '[DEL(7F)]'
   ];
   function addMessage(msg) {
     var message = document.getElementById('selMessage');
     var opt = document.createElement('option');
+    var maxMessages = 1000;
     
     opt.text = msg;
     message.add(opt, message.options[0]);
+    while (message.options.length > maxMessages) {
+      message.remove(message.options.length - 1);
+    }
   }
   function ctlSettings() {
     var portName = document.getElementById('txtPortName');
@@ -221,7 +223,7 @@
           
           addMessage('connected' + '[' + portName.value + ']');
         } else {
-          addMessage('connection faild');
+          addMessage('connection failed');
         }
       } catch (ex) {
         addMessage(ex);
@@ -263,7 +265,9 @@
     var data = '';
     
     while(serial.available() > 0) {
-      data += asciiCode[serial.read()];
+      var code = serial.read();
+      // the codes over 0x7F are not in asciiCode : show them as hexadecimal numbers
+      data += asciiCode[code] || ('[' + ('0' + code.toString(16).toUpperCase()).slice(-2) + ']');
     }
     addMessage('Recv: ' + data);
   }
@@ -306,4 +310,40 @@
 </body>
 </html>
 ```
+
+### <u>Notes</u>
+
+### <u>注記</u>
+
+- setup() is called by the WebViewer when the page is ready, when the page defines it : here it closes a port which would still be owned
+
+- setup() はページが定義していれば、ページの準備ができた時に WebViewer が呼び出します。 ここでは残っているかもしれないポートを閉じます  
+
+- notifyOutputEmpty() is defined, but its registration is commented out in connect_click() : 'Output Empty' would be written at every empty output
+
+- notifyOutputEmpty() は定義されていますが、connect_click() での登録はコメントアウトされています。 'Output Empty' が出力が空になる毎に書き込まれるためです  
+
+- the default stop bits 2 and parity NONE are those of the tested device : the RS-232 default is 8 data bits, no parity, 1 stop bit
+
+- 既定の停止ビット 2 とパリティ NONE は試験した機器のものです。 RS-232 の既定は データ8ビット・パリティ無し・停止ビット1 です  
+
+- serial.write() sends the text as it is : a carriage return or a line feed must be added to the text when the device needs one
+
+- serial.write() はテキストをそのまま送ります。 機器が必要ならテキストに復帰や改行を加えてください  
+
+- the received codes over 0x7F are not in asciiCode, so they are shown as hexadecimal numbers : the received text must be read with the codes of the device when it is not ASCII
+
+- 受信した 0x7F を超えるコードは asciiCode に無いため16進数で表示されます。 ASCII でないテキストは機器のコードで読む必要があります  
+
+- the flow control and the line In checkboxes answer the state of the port : they are not parameters of serial.open()
+
+- Flow Control と Line In のチェックボックスはポートの状態を答えるもので、serial.open() の引数ではありません  
+
+- the functions of the plug-in are listed in the README of the Serial plug-in
+
+- プラグインの関数の一覧は Serial プラグインの README にあります
+
+- [Serial README](https://github.com/mizoguch-ken/WebPlugins/blob/main/Serial/README.md)
+
+
 
