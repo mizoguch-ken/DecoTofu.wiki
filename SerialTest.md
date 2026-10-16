@@ -315,6 +315,10 @@
 
 ### <u>注記</u>
 
+- this page is the test page : the description, the usage and the examples of the plug-in are described at [Serial](Serial)
+
+- このページは試験ページです。 プラグインの説明、使い方、使用例は [Serial](Serial) にあります  
+
 - setup() is called by the WebViewer when the page is ready, when the page defines it : here it closes a port which would still be owned
 
 - setup() はページが定義していれば、ページの準備ができた時に WebViewer が呼び出します。 ここでは残っているかもしれないポートを閉じます  

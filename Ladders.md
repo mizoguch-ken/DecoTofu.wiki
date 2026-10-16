@@ -64,7 +64,7 @@ The radix which a constant was written with is kept by the block and is used aga
 
 ### <u>Cycle and Value</u>
 
-### <u>循環と値</u>
+### <u>実行と値</u>
 
 The value of an address is a real number : 0 is False, an other value is True.
 
@@ -80,7 +80,7 @@ The rising and the falling of an address are answered only to the cycle which ma
 
 out and /out write 0 at every cycle when they are not energized, while set and res keep the value of the address when they are not energized : they are a latch.
 
-out と /out は非通電の毎循環に 0 を書きます。 set と res は非通電の間はアドレスの値を保持します。 つまりラッチです。  
+out と /out は非通電の毎実行時に 0 を書きます。 set と res は非通電の間はアドレスの値を保持します。 つまりラッチです。  
 
 The commands are not case sensitive, but the editor writes them with capital letters : LD , /LD , @LD , OUT , SET ...
 
@@ -157,7 +157,7 @@ The commands are not case sensitive, but the editor writes them with capital let
 
 The time addr1 of tim and /tim is in milliseconds : it is compared with the sum of the cycle times of the cycles where the block was energized, and that sum is reset when the block is not energized. cnt and /cnt count the energized cycles themselves and keep their count when the block is not energized : they do not count the rising edges. A division by 0 is not refused, the value of the address becomes an infinite value or a not a number value.
 
-tim と /tim の時間 addr1 はミリ秒です。 そのブロックが通電していた循環時間の合計と比較され、 合計は非通電でリセットされます。 cnt と /cnt は通電している循環そのものを数え、 非通電でも計数を保持します。 立上がりエッジを数えるのではありません。 0 で割っても拒否されず、 アドレスの値は無限値または数ではない値になります。  
+tim と /tim の時間 addr1 はミリ秒です。 そのブロックが通電していた実行時間の合計と比較され、 合計は非通電でリセットされます。 cnt と /cnt は通電している実行そのものを数え、 非通電でも計数を保持します。 立上がりエッジを数えるのではありません。 0 で割っても拒否されず、 アドレスの値は無限値または数ではない値になります。  
 
 ### <u>Collaboration</u>
 
@@ -210,4 +210,383 @@ The registered address becomes an io address of the ladder, so every block can r
 | Name<br>名前  | Block<br>ブロック | Meaning<br>意味 | Writing<br>([] Is optional.)<br>書き方<br>([]はオプション) |
 | :------------ | :---------------- | :-------------- | :--------------------------------------------------------- |
 | BLOCK_COMMENT | comment           | the comment which is kept with the address of the io<br>io のアドレスに保持されるコメント | ;comment                                                   |
+
+### <u>Menus</u>
+
+### <u>メニュー</u>
+
+| Menu<br>メニュー | Items<br>項目 |
+| :--------------- | :------------------------------------------------------------- |
+| File<br>ファイル | New , Open , Save , Save As.. , Export as PDF , Difference , Recent Files<br>新規 , 開く , 保存 , 名前を付けて保存 , PDF へ出力 , 比較 , 最近のファイル |
+| Edit<br>編集 | Undo , Redo , Cut , Copy , Paste , Select , Tab<br>元に戻す , やり直し , 切る , コピー , 貼り付け , 選択 , タブ |
+| View<br>表示 | Tab Select , Find Blocks<br>タブ選択 , ブロック検索 |
+| Tools<br>ツール | Connect , Run , Stop<br>接続 , 実行 , 停止 |
+
+The menus of the ladder window show every shortcut of the editor, so a shortcut is always read from the menu.
+
+ラダーのウィンドウのメニューはエディタの全てのショートカットを表示しますので、 ショートカットはいつもメニューから読めます。  
+
+A ladder is edited in the ladder window and it is saved as a JSON file : the comparison item compares the saved file with the edited ladder, and the export makes a PDF of it.
+
+ラダーはラダーウィンドウで編集され、 JSON ファイルとして保存されます。 比較は保存済みのファイルと編集中のラダーを比べ、 出力はそれを PDF にします。  
+
+### <u>Window and cycle</u>
+
+### <u>ウィンドウと循環</u>
+
+- the ladder is connected by ladders.connect() and it cycles by ladders.run() : ladders.stop() ends the cycle
+
+- ラダーは ladders.connect() で接続され、 ladders.run() で実行します。 ladders.stop() は実行を終わります  
+
+- an error of the ladder cycle is reported and the cycle is stopped when the error is repeated
+
+- ラダーサイクルのエラーは報告され、 エラーが続く場合はサイクルが停止します  
+
+- an io which is not registered is reported only once and its block is ignored by the cycle : the other blocks keep working
+
+- 登録されていない io は一度だけ報告され、 そのブロックはサイクルが無視します。 他のブロックは動き続けます  
+
+- the SCR block script of a loaded ladder is run after its confirmation, and it is removed when the confirmation is refused
+
+- 読み込んだラダーの SCR ブロックのスクリプトは確認後に実行され、 確認が拒否された場合は除去されます  
+
+- the scripts are removed when they can not be confirmed, as when a page loads the ladder without the user
+
+- ユーザーの確認ができない場合 (ページによる読み込みなど) もスクリプトは除去されます  
+
+### <u>Settings</u>
+
+### <u>設定</u>
+
+ladder/properties.xml keeps the ladder settings : a damaged value is reported and its default value is used.
+
+ladder/properties.xml にはラダーの設定が保存されます。 値が壊れている場合は報告され、 既定値が使われます。  
+
+| Setting<br>設定 | Meaning<br>意味 | JS function<br>JS 関数 |
+| :-------------- | :------------------------------------------------------------- | :--------------------- |
+| HISTORY_GENERATION | the count of the generations kept for the undo and the redo<br>元に戻す・やり直しのために保持する世代の数 | ladders.getHistoryGeneration()<br>ladders.setHistoryGeneration(int historyGeneration) |
+| IDEAL_CYCLE_TIME | the ideal time of one cycle in milliseconds, which the cycle aims at : the timer blocks read a time in milliseconds<br>1 実行の理想時間 (ミリ秒)。 サイクルが目指す時間。 タイマーのブロックはミリ秒で時間を読む | ladders.getIdealCycleTime()<br>ladders.setIdealCycleTime(long idealCycleTime) |
+| LADDER_SCRIPT_ENABLE | the scripts of the SCR blocks are enabled<br>SCR ブロックのスクリプトを有効にします | - |
+
+### <u>Ladder functions</u>
+
+### <u>ラダー関数</u>
+
+The ladders functions are given to the page : they control the ladder window, the io registration and the cycle.
+
+ladders の関数はページに与えられます。 ラダーのウィンドウ、 io の登録、 実行を制御します。  
+
+#### <u>Window</u>
+
+#### <u>ウィンドウ</u>
+
+| Function<br>関数 | Meaning<br>意味 |
+| :--------------- | :------------------------------------------------------------- |
+| ladders.isShowing() / ladders.show() / ladders.hide() | answer / show / hide the ladder window<br>ラダーのウィンドウを答え / 表示 / 非表示 |
+| ladders.isFocused() / ladders.requestFocus() | answer / ask the focus of the ladder window<br>フォーカスを答え / 要求します |
+| ladders.getTitle() | the title of the ladder window, which keeps its file name<br>ラダーのウィンドウのタイトル。 ファイル名を保持します |
+| ladders.getWidth() , ladders.setWidth(double) , ladders.getMinWidth() , ladders.setMinWidth(double) , ladders.getMaxWidth() , ladders.setMaxWidth(double) , ladders.getHeight() , ladders.setHeight(double) , ladders.getMinHeight() , ladders.setMinHeight(double) , ladders.getMaxHeight() , ladders.setMaxHeight(double) | the size of the ladder window<br>ラダーのウィンドウのサイズ |
+| ladders.getOpacity() / ladders.setOpacity(double value) | answer / set the opacity<br>不透明度を答え / 設定します |
+| ladders.isAlwaysOnTop() / ladders.setAlwaysOnTop(boolean state) | answer / set the window above the other windows<br>他より前面かどうかを答え / 設定します |
+| ladders.isMaximized() / ladders.setMaximized(boolean state) | answer / set the window maximized<br>最大化かどうかを答え / 設定します |
+| ladders.getX() / ladders.setX(double value) , ladders.getY() / ladders.setY(double value) | answer / set the window position<br>ウィンドウの位置を答え / 設定します |
+
+#### <u>File and cycle</u>
+
+#### <u>ファイルと実行</u>
+
+| Function<br>関数 | Meaning<br>意味 |
+| :--------------- | :------------------------------------------------------------- |
+| ladders.fileNew() | a new empty ladder<br>空の新しいラダー |
+| ladders.fileOpen(String path) | open the JSON ladder file : true when it is opened<br>JSON のラダーファイルを開きます。 開けたなら true |
+| ladders.fileSave() | save the ladder on the name it was opened with<br>ラダーを開いた名前に保存します |
+| ladders.getFileName() | the name of the opened ladder file<br>開いているラダーファイルの名前 |
+| ladders.connect() | connect the edited ladder : true when it is connected<br>編集中のラダーを接続します。 接続できたなら true |
+| ladders.run() | begin the cycle of the connected ladder : true when it runs<br>接続したラダーの実行を始めます。 動いたら true |
+| ladders.stop() | end the cycle<br>実行を終わります |
+
+#### <u>Address and io</u>
+
+#### <u>アドレスと io</u>
+
+| Function<br>関数 | Meaning<br>意味 |
+| :--------------- | :------------------------------------------------------------- |
+| ladders.getValue(String address) | the value of the address which the ladder keeps<br>ラダーが保持するアドレスの値 |
+| ladders.setValue(String address, double value) | write the value of the address : the ladder reads it at the next cycle<br>アドレスの値を書きます。 ラダーは次の実行で読みます |
+| ladders.registerWeb() | enable the SCR blocks of the ladder : their script is run in the page<br>ラダーの SCR ブロックを有効にします。 スクリプトはページで実行されます |
+| ladders.unregisterWeb() | remove the registration of the page<br>ページの登録を解除します |
+| ladders.registerSoemIn(String address, int slave, long bitsOffset, long bitsMask) | bind an input bit of an EtherCAT slave to the address<br>EtherCAT スレーブの入力ビットをアドレスへ結びます |
+| ladders.registerSoemOut(String address, int slave, long bitsOffset, long bitsMask) | bind an output bit of an EtherCAT slave to the address<br>EtherCAT スレーブの出力ビットをアドレスへ結びます |
+| ladders.unregisterSoem() | remove every registration of SOEM<br>SOEM の登録を全て解除します |
+
+ladders.getValue() and ladders.setValue() read and write the same addresses as the blocks, so the page and the ladder speak together : the io registration is described at [EtherCAT](EtherCAT).
+
+ladders.getValue() と ladders.setValue() はブロックと同じアドレスを読み書きします。 ページとラダーで値を渡せます。 io の登録は [EtherCAT](EtherCAT) にあります。  
+
+### <u>Examples</u>
+
+### <u>使用例</u>
+
+Every line below is the text written in the input box of one block : the blocks of a line are written from the left rail to the right, and a new line is a new rung. The same text is written in the box when the block is selected and Enter is pressed.
+
+以下の 1 行は 1 ブロックの入力ボックスに書くテキストです。 ブロックは左のレールから右へ並び、 次の行は次の段です。 ブロックを選択して Enter を押すと同じテキストが入ります。  
+
+#### <u>Start and stop latch</u>
+
+#### <u>始動・停止のラッチ</u>
+
+set and res keep the value of the address when they are not energized, so the two rungs make a latch : the motor keeps running after the start button is released.
+
+set と res は非通電の間はアドレスの値を保持しますので、 2 つの段でラッチになります。 始動ボタンを放してもモーターは動き続けます。  
+
+```
+LD start ; start button
+SET run
+```
+
+```
+/LD stop ; stop button, normally closed
+RES run
+```
+
+```
+LD run
+OUT motor
+```
+
+out writes 0 at every cycle when it is not energized, so the third rung writes the run address to the output : /LD stop answers True while the normally closed stop button is not pressed, and its False opens the rung when the button is cut.
+
+out は非通電の毎実行に 0 を書きますので、 3 番目の段は run の値を出力へ書きます。 /LD stop は通常閉の停止ボタンが切れていない間 True を答えます。  
+
+#### <u>On delay timer</u>
+
+#### <u>オンディレータイマー</u>
+
+tim compares the sum of the cycle times of the energized cycles with its time in milliseconds, and that sum is reset when the block is not energized.
+
+tim は通電していた実行時間の合計をミリ秒で比較し、 合計は非通電でリセットされます。  
+
+```
+LD start
+TIM delay 1000 ; 1000 ms
+```
+
+```
+LD delay
+OUT lamp ; the lamp is lit one second after the start
+```
+
+/tim answers the opposite, while the sum is below the time :
+
+/tim は合計が時間の間、 逆を答えます。  
+
+```
+LD start
+/TIM wait 500 ; wait 500 ms
+OUT ready
+```
+
+#### <u>Blink with a timer and a toggle</u>
+
+#### <u>タイマーとトグルの点滅</u>
+
+The first rung makes one cycle pulse every 800 ms : when .t becomes 1 the rung opens, the timer is not energized so its sum and its value are reset, and the timer starts again.
+
+1 番目の段は 800 ms 毎に 1 実行のパルスを作ります。 .t が 1 になると段が開き、 タイマーは非通電になりますので合計も値もリセットされ、 タイマーは再び始まります。  
+
+```
+LD run
+/LD .t
+TIM .t 800
+```
+
+The second rung toggles the bit 0 of .blink with XOR during the pulse, the third rung writes it to the lamp.
+
+2 番目の段はパルスの間 XOR で .blink のビット 0 を反転し、 3 番目の段はそれをランプへ書きます。  
+
+```
+LD .t
+XOR .blink .blink 1
+```
+
+```
+LD .blink
+OUT lamp
+```
+
+#### <u>Count the energized cycles</u>
+
+#### <u>通電循環を数える</u>
+
+cnt counts the energized cycles themselves and keeps its count when the block is not energized : it does not count the rising edges.
+
+cnt は通電している実行そのものを数え、 非通電でも計数を保持します。 立上がりエッジを数えるのではありません。  
+
+```
+LD run
+CNT .n 100 ; the 100th energized cycle
+```
+
+```
+@LD .n
+OUT finished ; one cycle pulse
+```
+
+The count is kept, so the page or an other ladder must write 0 to .n to begin again : ladders.setValue('.n', 0) is refused by the local address of an other ladder, so use a global address when the page must clear it.
+
+The count is kept, so the page or an other ladder must write 0 to the counter address to begin again : an address which begins with '.' belongs to only one ladder, so use a global address when the page must clear it.
+
+計数は保持されますのでもう一度数えるにはカウンターのアドレスへ 0 を書く必要があります。 ドット '.' で始まるアドレスはそのラダーだけのものですので、 ページが消すならグローバルアドレスを使ってください。  
+
+#### <u>Rising edge and one cycle pulse</u>
+
+#### <u>立上がりと 1 循環のパルス</u>
+
+The rising of an address is answered only to the cycle which makes it, and every block which reads the same address shares it : @LD gives one cycle pulse.
+
+アドレスの立上がりは、 それを作ったその実行にのみ答られ、 同じアドレスを読む全てのブロックで共有されます。 @LD は 1 実行のパルスになります。  
+
+```
+@LD start ; True only on the cycle which made the rising
+OUT pulse
+```
+
+```
+%LD stop ; True only on the cycle which made the falling
+OUT stopped
+```
+
+#### <u>Comparison and move</u>
+
+#### <u>比較と転送</u>
+
+The comparison blocks read their first address and compare it with an address or a constant ; mov writes a value into an address.
+
+比較のブロックは最初のアドレスを読み、 もう一つのアドレスまたは定数と比較します。 mov は値をアドレスへ書きます。  
+
+```
+LD enable
+MOV temp 25.5 ; the radix of a constant is kept by the block
+```
+
+```
+< temp 30 ; True while temp is below 30
+OUT fan
+```
+
+```
+>= count 10 ; True from the 10th
+OUT full
+```
+
+#### <u>Arithmetic and bits</u>
+
+#### <u>演算とビット</u>
+
+AND / OR / XOR / NOT / SFL / SFR are computed with the integer (long) part of the values, while DIV keeps the fractional part.
+
+AND / OR / XOR / NOT / SFL / SFR は値の整数部 (long) で計算され、 DIV は小数を保ちます。  
+
+```
+LD on
+ADD sum a b
+```
+
+```
+LD on
+DIV rate total 60.0
+```
+
+```
+LD on
+AND mask input 0x0f ; the hexadecimal radix is kept
+```
+
+A division by 0 is not refused : the value of the address becomes an infinite value or a not a number value, so a <> self comparison is the way to test it.
+
+0 で割っても拒否されません。 アドレスの値は無限値または数ではない値になりますので、 自分自身との <> 比較がそれを調べる方法です。  
+
+```
+<> value value ; True only when value is not a number
+OUT error
+```
+
+#### <u>Script block</u>
+
+#### <u>スクリプトブロック</u>
+
+WEB must be registered in the page script before a SCR block is used : `ladders.registerWeb();`
+
+SCR ブロックを使う前に、 ページのスクリプトで WEB を登録します。 `ladders.registerWeb();` です。  
+
+```
+SCR .init;document.title = 'ladder is running'
+```
+
+The input text of a block is separated at every ';' : the script is the field after the address and the comment is the next field, so a ';' written inside the script is read as a separator and the fields after the second ';' are ignored.
+
+ブロックの入力テキストは ';' の毎にフィールドへ分割されます。 スクリプトはアドレスの次のフィールド、 その次がコメントのフィールドなので、 スクリプトの中に書いた ';' は区切りとして読まれ、 2 回目の ';' より後のフィールドは無視されます。  
+
+#### <u>Ladder and page together</u>
+
+#### <u>ラダーとページを一緒に使う</u>
+
+```javascript
+  function ladderOpen_click() {
+    ladders.fileOpen('ladder/motor.json');
+    ladders.connect();
+    ladders.show();
+  }
+  function ladderRun_click() {
+    ladders.run();
+  }
+  function ladderStop_click() {
+    ladders.stop();
+  }
+  function emergency_click() {
+    // the page writes an address which the ladder reads at the next cycle
+
+    ladders.setValue('stop', 1);
+  }
+  function show_click() {
+    document.getElementById('lblRun').textContent = ladders.getValue('run');
+    document.getElementById('lblCount').textContent = ladders.getValue('count');
+  }
+```
+
+The ladder reads 'stop' and writes 'run' : the page and the ladder share every address which is not local.
+
+ラダーは 'stop' を読み、 'run' を書きます。 ページとラダーはローカルでない全てのアドレスを共有します。  
+
+### <u>Notes</u>
+
+### <u>注記</u>
+
+- the commands are not case sensitive, but the editor writes them with capital letters : LD , /LD , @LD , OUT , SET ...
+
+- コマンドは大文字小文字を区別しません。 ただしエディタは大文字で書きます。 LD , /LD , @LD , OUT , SET などです  
+
+- a text written as a number is read as a constant, so it cannot be used as an address
+
+- 数値の形に書かれたテキストは定数として読まれるため、 アドレスには使えません  
+
+- the value of an address is a real number : 0 is False, an other value is True
+
+- アドレスの値は実数です。 0 は False、 それ以外は True です  
+
+- out and /out write 0 at every cycle when they are not energized, while set and res keep the value of the address : they are a latch
+
+- out と /out は非通電の毎実行に 0 を書きます。 set と res はアドレスの値を保持します。 つまりラッチです  
+
+- the ladder is saved as a JSON file and it is exported as a PDF with the fonts of the application
+
+- ラダーは JSON ファイルとして保存され、 アプリケーションのフォントで PDF へ出力されます  
+
+- the path given to ladders.fileOpen() is read from the current directory first, then from the directory of the application
+
+- ladders.fileOpen() へ渡すパスはまず現在のディレクトリから読まれ、 次にアプリケーションのディレクトリから使われます  
+
+- a SCR block does nothing when the page did not register WEB, and the script of a loaded ladder is removed when its confirmation is refused
+
+- ページが WEB を登録し無い限り SCR ブロックは働きません。 読み込んだラダーのスクリプトは確認が拒否されれば除去されます    
 
