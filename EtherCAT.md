@@ -14,7 +14,8 @@ DecoTofu は EtherCAT マスタです。 SOEM (Simple Open EtherCAT Master Libra
 | :----------- | :----------------------------------------------------- |
 | JS name<br>JS 名 | soem |
 | Form<br>形式 | built in DecoTofu, no plug-in jar<br>DecoTofu 内蔵。 プラグインの jar は不要 |
-| Native library<br>ネイティブライブラリ | a shared library made by the user from the SOEM source<br>ユーザーが SOEM のソースから作成する共有ライブラリ |
+| Native library<br>ネイティブライブラリ | decotofusoem.dll or libdecotofusoem.so, made by the user from the SOEM source<br>ユーザーが SOEM のソースから作成する decotofusoem.dll または libdecotofusoem.so |
+| Wrapper project<br>ラッパプロジェクト | [DecoTofu-SOEM](https://github.com/mizoguch-ken/DecoTofu-SOEM) |
 | Configuration<br>設定 | [GcodeFX wiki / EtherCAT](https://github.com/mizoguch-ken/GcodeFX/wiki/EtherCAT) |
 | Ladder io<br>ラダーの io | [Ladders / Collaboration](Ladders) |
 
@@ -22,9 +23,9 @@ DecoTofu は EtherCAT マスタです。 SOEM (Simple Open EtherCAT Master Libra
 
 ### <u>説明</u>
 
-- the shared library is not in the repository : it must be built by the user and loaded by soem.load()
+- the shared library is not in the repository : it must be built by the user in the DecoTofu-SOEM project and loaded by soem.load()
 
-- 共有ライブラリはリポジトリに含まれていません。 ユーザーが作成し、 soem.load() で読み込みます  
+- 共有ライブラリはリポジトリに含まれていません。 ユーザーが DecoTofu-SOEM プロジェクトで作成し、 soem.load() で読み込みます  
 
 - soem.init() makes the master, soem.start() begins the process data cycle on the chosen network adapter
 
@@ -50,9 +51,9 @@ DecoTofu は EtherCAT マスタです。 SOEM (Simple Open EtherCAT Master Libra
 
 #### <u>共有ライブラリ作成</u>
 
-- install CMake 2.8.0 or later
+- install CMake 3.28 or later
 
-- CMake 2.8.0 以上をインストールします  
+- CMake 3.28 以上をインストールします  
 
 - on Windows, install Visual Studio
 
@@ -66,34 +67,43 @@ DecoTofu は EtherCAT マスタです。 SOEM (Simple Open EtherCAT Master Libra
 
 - Simple Open EtherCAT Master Library をダウンロードし、 ラッパプロジェクトの SOEM ディレクトリへコピーします  
 
+- the wrapper project of DecoTofu is https://github.com/mizoguch-ken/DecoTofu-SOEM : the list decotofu/decotofusoem.exports of the names it exports is the ABI read by jnr-ffi
+
+- DecoTofu のラッパプロジェクトは https://github.com/mizoguch-ken/DecoTofu-SOEM です。 公開する名前の一覧 decotofu/decotofusoem.exports が jnr-ffi の読む ABI です  
+
 - on Windows 64bit, use the "x64 Native Tools Command Prompt" ; on Windows 32bit, the "x86 Native Tools Command Prompt"
 
 - Windows 64bit では 「x64 Native Tools Command Prompt」、 Windows 32bit では 「x86 Native Tools Command Prompt」を使います  
 
 ```
-cd the wrapper project
+cd the SOEM directory of the wrapper project
 mkdir build
 cd build
-cmake .. -G "NMake Makefiles"
+cmake .. -DCMAKE_BUILD_TYPE=Release -G "NMake Makefiles"
+nmake
+cd ../../
+mkdir build
+cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release -G "NMake Makefiles"
 nmake
 ```
 
-The result is a shared library : gcfxsoem.dll on Windows, a .so on Linux.
+The result is a shared library : decotofusoem.dll on Windows, libdecotofusoem.so on Linux, in the build directory of the wrapper project.
 
-結果は共有ライブラリです。 Windows では gcfxsoem.dll、 Linux では .so です。  
+結果は共有ライブラリです。 Windows では decotofusoem.dll、 Linux では libdecotofusoem.so で、 ラッパプロジェクトの build ディレクトリにできます。  
 
 #### <u>Load the shared library and find the adapter</u>
 
 #### <u>共有ライブラリの読み込みとアダプタ名の取得</u>
 
 ```javascript
-  soem.load('./gcfxsoem.dll');
-  soem.find_adapters();
+  soem.load('./decotofusoem.dll');
+  var adapters = soem.find_adapters();
 ```
 
-The found adapters are written to the status bar and to the console : keep the value of "Ethernet Device Name".
+find_adapters() answers the adapters of the machine as a JSON object : the key is the description of the adapter and its value is the name which soem.start() opens, in the order the machine reports them. The answer is "{}" when the machine has no adapter for SOEM, and null when the shared library is not loaded or does not export ec_adapters().
 
-見つけたアダプタはステータスバーとコンソールに書き出されます。 「Ethernet Device Name」の値を控えてください。  
+find_adapters() は機械のアダプタを JSON のオブジェクトで答えます。 キーはアダプタの説明、 その値は soem.start() が開く名前です。 機械が報告する順です。 SOEM の使えるアダプタが無いなら "{}"、 共有ライブラリが未読み込みか ec_adapters() を公開していないビルドなら null です。  
 
 ```
 {...,"Ethernet Device Name":"\\Device\\NPF_{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}",...}
@@ -108,10 +118,11 @@ Connect the EtherCAT module with a LAN cable, then :
 LAN ケーブルで EtherCAT モジュールを接続してから、 次を実行します。  
 
 ```javascript
-  soem.load('./gcfxsoem.dll');
+  soem.load('./decotofusoem.dll');
   soem.init(4096);
   soem.start('\\Device\\NPF_{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}', 1000000);
-  soem.slaveinfo(false, false);
+  // the information of the slaves is answered as JSON
+  addMessage(soem.slaveinfo(false, false));
 ```
 
 #### <u>Test a slave output</u>
@@ -137,13 +148,13 @@ LAN ケーブルで EtherCAT モジュールを接続してから、 次を実�
 | soem.init(int size) | make the master with the given buffer size, as 4096<br>指定したバッファサイズ (4096 など) でマスタを作ります |
 | soem.start(String ifname, long cycletime) | start the cycle on the adapter : true when it is started<br>アダプタで循環を始めます。 始められたなら true |
 | soem.start_redundant(String ifname, String ifname2, long cycletime) | start the cycle on two adapters, redundantly<br>2 つのアダプタで循環を冗長に始めます |
-| soem.find_adapters() | write the adapters of the computer to the status bar and to the console<br>コンピュータのアダプタをステータスバーとコンソールへ書き出します |
-| soem.slaveinfo(boolean printSDO, boolean printMAP) | write the slave information, with the SDO and the map when asked<br>スレーブ情報を書き出します。 要求すれば SDO とマップも書きます |
-| soem.po2so(int slave, long eep_man, long eep_id, String func) | ask the master to check the identification of the slave (eep_man , eep_id) and to notify func<br>スレーブの識別情報 (eep_man , eep_id) をチェックするようマスタに依頼し、 func へ通知します |
+| soem.find_adapters() | answer the adapters of the machine as a JSON object, in the order the machine reports them : "{}" when there is none, null when the library is not loaded<br>機械のアダプタを JSON のオブジェクトで答えます。 機械が報告する順で、 無いなら "{}"、 ライブラリが未読み込みなら null |
+| soem.slaveinfo(boolean printSDO, boolean printMAP) | answer the information of the slaves as a JSON object, with the SDO and the map when asked<br>スレーブ情報を JSON のオブジェクトで答えます。 要求すれば SDO とマップも含めます |
+| soem.po2so(int slave, long eep_man, long eep_id, String func) | register the configuration function func of the slave : it is called before the map when the slave read by init() has the identification eep_man and eep_id, the initialization fails when they are different<br>スレーブの設定関数 func を登録します。 init() が読んだスレーブの識別情報が eep_man と eep_id の時にマップの前に呼ばれ、 異なるなら初期化は失敗します |
 
 | Argument<br>引数 | Meaning<br>意味 |
 | :--------------- | :------------------------------------------------------------- |
-| ifname | the adapter name read from find_adapters() : '\\Device\\NPF_{...}'<br>find_adapters() で読んだアダプタ名 |
+| ifname | the adapter name answered by find_adapters() : '\\Device\\NPF_{...}'<br>find_adapters() が答えたアダプタ名 |
 | cycletime | the cycle time given to SOEM, 1000000 in the examples : SOEM reads it in nanoseconds<br>SOEM へ渡す循環時間。 例では 1000000 です。 SOEM はナノ秒で受けます |
 | slave | the slave number read from slaveinfo()<br>slaveinfo() で読んだスレーブの番号 |
 | bitsOffset | the offset in bits from the beginning of the data of the slave<br>スレーブのデータの先頭からのビットオフセット |
@@ -210,14 +221,14 @@ LAN ケーブルで EtherCAT モジュールを接続してから、 次を実�
     soem.setNotifyMessageAllSlavesResumedOperational('notifyOperational');
   }
   function start_click() {
-    if (!soem.load('./gcfxsoem.dll')) {
+    if (!soem.load('./decotofusoem.dll')) {
       addMessage('the shared library can not be loaded');
       return;
     }
     soem.init(4096);
     if (soem.start(adapter, 1000000)) {
       addMessage('slaves : ' + soem.slavecount());
-      soem.slaveinfo(false, false);
+      addMessage(soem.slaveinfo(false, false));
     } else {
       addMessage('the master can not be started');
     }
@@ -274,7 +285,7 @@ The io must be registered after the master is started : the registered address b
 io はマスタを起動した後に登録します。 登録したアドレスはラダーの io のアドレスになります。  
 
 ```javascript
-  soem.load('./gcfxsoem.dll');
+  soem.load('./decotofusoem.dll');
   soem.init(4096);
   soem.start(adapter, 1000000);
 
@@ -304,9 +315,13 @@ OUT /OUT0
 
 ### <u>注記</u>
 
-- the shared library is not in the repository : build it from the SOEM source, SOEM is GPL-2.0 with a special exception and the EtherCAT Master License of Beckhoff Automation GmbH is required for an EtherCAT network master
+- the shared library is not in the repository : build it in https://github.com/mizoguch-ken/DecoTofu-SOEM from the SOEM source, SOEM is GPL-2.0 with a special exception and the EtherCAT Master License of Beckhoff Automation GmbH is required for an EtherCAT network master
 
-- 共有ライブラリはリポジトリに含まれていません。 SOEM のソースから作成してください。 SOEM は special exception 付き GPL-2.0 で、 EtherCAT ネットワークマスタには Beckhoff Automation GmbH の EtherCAT Master License が必要です  
+- 共有ライブラリはリポジトリに含まれていません。 https://github.com/mizoguch-ken/DecoTofu-SOEM で SOEM のソースから作成してください。 SOEM は special exception 付き GPL-2.0 で、 EtherCAT ネットワークマスタには Beckhoff Automation GmbH の EtherCAT Master License が必要です  
+
+- the library must export the names of the list decotofu/decotofusoem.exports : ec_adapters() answers the adapters of the machine and ec_wait_thread() waits the cyclic thread, an older library still works because DecoTofu waits longer than one cycle when the symbol is absent
+
+- ライブラリは一覧 decotofu/decotofusoem.exports の名前を公開しなければなりません。 ec_adapters() が機械のアダプタを答え、 ec_wait_thread() が循環のスレッドを待ちます。 名前が無い古いライブラリでも、 DecoTofu は 1 循環より長く待つので動きます  
 
 - on Windows, Npcap must be installed in WinPcap API-compatible Mode, else no adapter is found
 

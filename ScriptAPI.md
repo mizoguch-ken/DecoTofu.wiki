@@ -97,7 +97,7 @@ A page which uses the window, the ladder, the EtherCAT io and the log file toget
 
 <script type="text/javascript">
   function start_click() {
-    if (!soem.load('./gcfxsoem.dll')) {
+    if (!soem.load('./decotofusoem.dll')) {
       dbg.error('the shared library can not be loaded');
       return;
     }
